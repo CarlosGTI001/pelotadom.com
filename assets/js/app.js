@@ -90,7 +90,43 @@
     applyFilter();
   }
 
-  // 3. Auto-envío suave en el comparador de equipos (/comparar)
+  // 3. Filtro instantáneo en la tabla de Calendario (/torneos/{slug}/calendario)
+  var calFilter = document.querySelector('[data-calendar-filter]');
+  var calTable = document.querySelector('[data-calendar-table]');
+
+  if (calFilter && calTable) {
+    var teamSel = calFilter.querySelector('[data-cal-team]');
+    var monthSel = calFilter.querySelector('[data-cal-month]');
+    var rows = calTable.querySelectorAll('[data-cal-row]');
+    var emptyMsg = document.querySelector('[data-cal-empty]');
+
+    var applyCalFilter = function () {
+      var teamVal = teamSel ? teamSel.value : '';
+      var monthVal = monthSel ? monthSel.value : '';
+      var visible = 0;
+
+      rows.forEach(function (row) {
+        var away = row.getAttribute('data-away') || '';
+        var home = row.getAttribute('data-home') || '';
+        var month = row.getAttribute('data-month') || '';
+        var okTeam = !teamVal || away === teamVal || home === teamVal;
+        var okMonth = !monthVal || month === monthVal;
+        var show = okTeam && okMonth;
+        row.classList.toggle('is-hidden', !show);
+        if (show) visible++;
+      });
+
+      if (emptyMsg) {
+        emptyMsg.classList.toggle('is-hidden', visible > 0);
+      }
+    };
+
+    if (teamSel) teamSel.addEventListener('change', applyCalFilter);
+    if (monthSel) monthSel.addEventListener('change', applyCalFilter);
+    applyCalFilter();
+  }
+
+  // 4. Auto-envío suave en el comparador de equipos (/comparar)
   var compareForm = document.querySelector('[data-compare-form]');
   if (compareForm) {
     compareForm.querySelectorAll('select').forEach(function (sel) {

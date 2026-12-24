@@ -34,10 +34,11 @@ declare(strict_types=1);
                     </dl>
 
                     <div class="card-links">
-                        <a href="<?= e(url('/torneos/' . $t['slug'])) ?>">Resumen</a>
+                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/posiciones')) ?>">Posiciones</a>
+                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/calendario')) ?>">Calendario</a>
+                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/resultados')) ?>">Resultados</a>
                         <a href="<?= e(url('/torneos/' . $t['slug'] . '/equipos')) ?>">Equipos</a>
                         <a href="<?= e(url('/torneos/' . $t['slug'] . '/campeones')) ?>">Campeones</a>
-                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/formato')) ?>">Formato</a>
                     </div>
                 </article>
             <?php endforeach; ?>

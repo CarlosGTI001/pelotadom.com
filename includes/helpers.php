@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * Helpers globales de PelotaDom.com: escape seguro, URLs, SEO, JSON-LD,
- * consultas de datos y slots publicitarios AdSense.
+ * consultas de datos (torneos, equipos, partidos, posiciones, rosters) y AdSense.
  */
 
 function e(?string $value): string
@@ -38,6 +38,35 @@ function is_active(string $prefix, bool $exact = false): bool
     return $currentPath === $prefix || str_starts_with($currentPath, rtrim($prefix, '/') . '/');
 }
 
+function format_es_date(string $isoDate): string
+{
+    static $months = [
+        '01' => 'Ene', '02' => 'Feb', '03' => 'Mar', '04' => 'Abr',
+        '05' => 'May', '06' => 'Jun', '07' => 'Jul', '08' => 'Ago',
+        '09' => 'Sep', '10' => 'Oct', '11' => 'Nov', '12' => 'Dic',
+    ];
+    $parts = explode('-', $isoDate);
+    if (count($parts) !== 3) {
+        return $isoDate;
+    }
+    $m = $months[$parts[1]] ?? $parts[1];
+    return ltrim($parts[2], '0') . ' ' . $m . ' ' . $parts[0];
+}
+
+function format_month_label(string $ym): string
+{
+    static $months = [
+        '01' => 'Enero', '02' => 'Febrero', '03' => 'Marzo', '04' => 'Abril',
+        '05' => 'Mayo', '06' => 'Junio', '07' => 'Julio', '08' => 'Agosto',
+        '09' => 'Septiembre', '10' => 'Octubre', '11' => 'Noviembre', '12' => 'Diciembre',
+    ];
+    $parts = explode('-', $ym);
+    if (count($parts) !== 2) {
+        return $ym;
+    }
+    return ($months[$parts[1]] ?? $parts[1]) . ' ' . $parts[0];
+}
+
 function get_teams_by_tournament(string $tournamentSlug): array
 {
     global $teams;
@@ -46,7 +75,6 @@ function get_teams_by_tournament(string $tournamentSlug): array
         static fn(array $team): bool => in_array($tournamentSlug, $team['tournaments'], true)
     );
 
-    // Ordenar primero por títulos en ese torneo (desc) y luego alfabéticamente
     uasort($filtered, static function (array $a, array $b) use ($tournamentSlug): int {
         $ta = $a['titles'][$tournamentSlug] ?? 0;
         $tb = $b['titles'][$tournamentSlug] ?? 0;
@@ -67,6 +95,96 @@ function get_lidom_teams(): array
 function get_total_titles(array $team): int
 {
     return array_sum($team['titles'] ?? []);
+}
+
+function get_games_by_tournament(string $tournamentSlug, ?string $status = null): array
+{
+    global $games;
+    $list = array_filter($games, static function (array $g) use ($tournamentSlug, $status): bool {
+        if ($g['tournament'] !== $tournamentSlug) {
+            return false;
+        }
+        if ($status !== null && $g['status'] !== $status) {
+            return false;
+        }
+        return true;
+    });
+
+    usort($list, static function (array $a, array $b) use ($status): int {
+        $cmp = strcmp($a['date'] . ' ' . $a['time'], $b['date'] . ' ' . $b['time']);
+        return ($status === 'final') ? -$cmp : $cmp;
+    });
+
+    return $list;
+}
+
+function get_games_by_team(string $teamSlug, ?string $status = null): array
+{
+    global $games;
+    $list = array_filter($games, static function (array $g) use ($teamSlug, $status): bool {
+        if ($g['away'] !== $teamSlug && $g['home'] !== $teamSlug) {
+            return false;
+        }
+        if ($status !== null && $g['status'] !== $status) {
+            return false;
+        }
+        return true;
+    });
+
+    usort($list, static function (array $a, array $b) use ($status): int {
+        $cmp = strcmp($a['date'] . ' ' . $a['time'], $b['date'] . ' ' . $b['time']);
+        return ($status === 'final') ? -$cmp : $cmp;
+    });
+
+    return $list;
+}
+
+function get_sibling_games(array $game): array
+{
+    global $games;
+    return array_values(array_filter($games, static function (array $g) use ($game): bool {
+        return $g['tournament'] === $game['tournament']
+            && $g['date'] === $game['date']
+            && $g['id'] !== $game['id'];
+    }));
+}
+
+function get_team_standing_snapshot(string $teamSlug): ?array
+{
+    global $standings;
+    foreach ($standings as $tSlug => $tData) {
+        foreach ($tData['rounds'] as $round) {
+            foreach ($round['rows'] as $pos => $row) {
+                if ($row['team'] === $teamSlug) {
+                    return [
+                        'tournament' => $tSlug,
+                        'round'      => $round['title'],
+                        'position'   => $pos + 1,
+                        'row'        => $row,
+                    ];
+                }
+            }
+        }
+    }
+    return null;
+}
+
+function render_game_card(array $game): void
+{
+    global $teams, $tournaments;
+    include __DIR__ . '/game-card.php';
+}
+
+function render_mini_standings(string $tournamentSlug, int $roundIndex = 0, ?string $titleOverride = null): void
+{
+    global $standings, $teams, $tournaments;
+    if (!isset($standings[$tournamentSlug]['rounds'][$roundIndex])) {
+        return;
+    }
+    $roundData      = $standings[$tournamentSlug]['rounds'][$roundIndex];
+    $tournamentMeta = $tournaments[$tournamentSlug] ?? null;
+    $boxTitle       = $titleOverride ?? $roundData['title'];
+    include __DIR__ . '/mini-standings.php';
 }
 
 function render_ad_slot(string $slotKey, string $format = 'horizontal'): void
@@ -153,12 +271,12 @@ function render_json_ld(array $schemas): void
 
 function render_view(string $viewFile, array $data = []): void
 {
-    global $config, $tournaments, $teams, $stadiums, $currentPath;
+    global $config, $tournaments, $teams, $stadiums, $standings, $games, $rosters, $currentPath;
     extract($data, EXTR_SKIP);
 
     $seo = array_merge([
         'title'       => $config['site_name'] . ' — ' . $config['site_tagline'],
-        'description' => 'Enciclopedia del béisbol dominicano e internacional: equipos, campeones, estadios y formato de LIDOM, Serie del Caribe y Clásico Mundial.',
+        'description' => 'Resultados, calendario, tabla de posiciones, equipos y estadios de la LIDOM, Serie del Caribe y Clásico Mundial de Béisbol.',
         'canonical'   => site_url($currentPath),
         'og_type'     => 'website',
         'robots'      => 'index, follow',

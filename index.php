@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * Front Controller & Router de PelotaDom.com
- * Centraliza todas las rutas limpias, valida entidades y garantiza HTTP 404 reales.
+ * Centraliza todas las rutas limpias (posiciones, calendario, resultados, partidos,
+ * equipos, estadios, comparador, JSON API), valida entidades y garantiza HTTP 404 reales.
  */
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -14,6 +15,9 @@ $config      = require __DIR__ . '/config/app.php';
 $tournaments = require __DIR__ . '/data/tournaments.php';
 $stadiums    = require __DIR__ . '/data/stadiums.php';
 $teams       = require __DIR__ . '/data/teams.php';
+$standings   = require __DIR__ . '/data/standings.php';
+$games       = require __DIR__ . '/data/games.php';
+$rosters     = require __DIR__ . '/data/rosters.php';
 
 require __DIR__ . '/includes/helpers.php';
 
@@ -24,10 +28,33 @@ $currentPath = ($rawPath === '/') ? '/' : rtrim($rawPath, '/');
 $method      = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 // =============================================================================
-// 1. SITEMAP XML DINÁMICO (/sitemap.xml)
+// 1. SITEMAP XML DINÁMICO (/sitemap.xml) Y API JSON (/api/games)
 // =============================================================================
 if ($currentPath === '/sitemap.xml') {
     require __DIR__ . '/views/sitemap.php';
+    exit;
+}
+
+if ($currentPath === '/api/games') {
+    header('Content-Type: application/json; charset=utf-8');
+    $tFilter = trim((string) ($_GET['torneo'] ?? ''));
+    $sFilter = trim((string) ($_GET['estado'] ?? ''));
+
+    $result = array_values(array_filter($games, static function (array $g) use ($tFilter, $sFilter): bool {
+        if ($tFilter !== '' && $g['tournament'] !== $tFilter) {
+            return false;
+        }
+        if ($sFilter !== '' && $g['status'] !== $sFilter) {
+            return false;
+        }
+        return true;
+    }));
+
+    echo json_encode([
+        'source' => 'pelotadom.com',
+        'count'  => count($result),
+        'games'  => $result,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
@@ -57,8 +84,8 @@ if ($currentPath === '/') {
 
     render_view('home.php', [
         'seo' => [
-            'title'       => 'PelotaDom: Equipos, Campeones y Estadios de LIDOM, Serie del Caribe y Clásico Mundial',
-            'description' => 'Explora la guía completa del béisbol dominicano e internacional: fichas de equipos, historial de campeones, estadios de la LIDOM y comparador cara a cara.',
+            'title'       => 'PelotaDom: Pelota Invernal LIDOM, Posiciones, Calendario, Resultados y Equipos',
+            'description' => 'Sigue la pelota invernal dominicana (LIDOM), Serie del Caribe y Clásico Mundial: tabla de posiciones, calendario de juegos, resultados, equipos y estadios.',
             'canonical'   => site_url('/'),
             'schemas'     => $homeSchemas,
         ],
@@ -67,7 +94,7 @@ if ($currentPath === '/') {
 }
 
 // =============================================================================
-// 3. TORNEOS (/torneos, /torneos/{slug}, /equipos, /campeones, /formato)
+// 3. TORNEOS (/torneos, /torneos/{slug}, /posiciones, /calendario, /resultados, /equipos, /campeones, /formato)
 // =============================================================================
 if ($currentPath === '/torneos') {
     $breadcrumbs = [
@@ -78,7 +105,7 @@ if ($currentPath === '/torneos') {
         'breadcrumbs' => $breadcrumbs,
         'seo'         => [
             'title'       => 'Torneos de Béisbol: LIDOM, Serie del Caribe y Clásico Mundial | PelotaDom',
-            'description' => 'Directorio completo de torneos cubiertos en PelotaDom: LIDOM, Serie del Caribe y Clásico Mundial de Béisbol con equipos, campeones y formato.',
+            'description' => 'Directorio completo de torneos en PelotaDom: LIDOM, Serie del Caribe y Clásico Mundial con posiciones, calendario, resultados, equipos y campeones.',
             'canonical'   => site_url('/torneos'),
             'schemas'     => [build_breadcrumb_schema($breadcrumbs)],
         ],
@@ -86,7 +113,7 @@ if ($currentPath === '/torneos') {
     exit;
 }
 
-if (preg_match('#^/torneos/([a-z0-9-]+)(?:/(equipos|campeones|formato))?$#', $currentPath, $m)) {
+if (preg_match('#^/torneos/([a-z0-9-]+)(?:/(posiciones|calendario|resultados|equipos|campeones|formato))?$#', $currentPath, $m)) {
     $slug   = $m[1];
     $subtab = $m[2] ?? 'resumen';
 
@@ -117,12 +144,75 @@ if (preg_match('#^/torneos/([a-z0-9-]+)(?:/(equipos|campeones|formato))?$#', $cu
             render_view('tournaments/show.php', [
                 'tournament'      => $tournament,
                 'tournamentTeams' => $tournamentTeams,
+                'upcomingGames'   => get_games_by_tournament($slug, 'scheduled'),
+                'recentGames'     => get_games_by_tournament($slug, 'final'),
                 'activeTab'       => 'resumen',
                 'breadcrumbs'     => $breadcrumbs,
                 'seo'             => [
                     'title'       => $tournament['seo_title'],
                     'description' => $tournament['seo_desc'],
                     'canonical'   => site_url('/torneos/' . $slug),
+                    'schemas'     => $schemas,
+                ],
+            ]);
+            exit;
+        }
+
+        if ($subtab === 'posiciones') {
+            $breadcrumbs[] = ['label' => 'Posiciones', 'url' => '/torneos/' . $slug . '/posiciones'];
+            $schemas[]     = build_breadcrumb_schema($breadcrumbs);
+            render_view('tournaments/standings.php', [
+                'tournament'      => $tournament,
+                'standingData'    => $standings[$slug] ?? null,
+                'activeTab'       => 'posiciones',
+                'breadcrumbs'     => $breadcrumbs,
+                'seo'             => [
+                    'title'       => 'Tabla de Posiciones ' . $tournament['short_name'] . ' | PelotaDom',
+                    'description' => 'Consulta la tabla de posiciones actualizada de ' . $tournament['name'] . ': juegos ganados, perdidos, porcentaje, diferencia, casa y ruta.',
+                    'canonical'   => site_url('/torneos/' . $slug . '/posiciones'),
+                    'schemas'     => $schemas,
+                ],
+            ]);
+            exit;
+        }
+
+        if ($subtab === 'calendario') {
+            $breadcrumbs[] = ['label' => 'Calendario', 'url' => '/torneos/' . $slug . '/calendario'];
+            $schemas[]     = build_breadcrumb_schema($breadcrumbs);
+            $scheduled     = get_games_by_tournament($slug, 'scheduled');
+            $filterTeam    = (string) ($_GET['equipo'] ?? '');
+            $filterMonth   = (string) ($_GET['mes'] ?? '');
+
+            render_view('tournaments/calendar.php', [
+                'tournament'      => $tournament,
+                'tournamentTeams' => $tournamentTeams,
+                'scheduledGames'  => $scheduled,
+                'filterTeam'      => $filterTeam,
+                'filterMonth'     => $filterMonth,
+                'activeTab'       => 'calendario',
+                'breadcrumbs'     => $breadcrumbs,
+                'seo'             => [
+                    'title'       => 'Calendario ' . $tournament['short_name'] . ': Próximos Juegos y Horarios | PelotaDom',
+                    'description' => 'Revisa el calendario de partidos de ' . $tournament['name'] . ' por fecha, equipo y mes, con horarios y estadios.',
+                    'canonical'   => site_url('/torneos/' . $slug . '/calendario'),
+                    'schemas'     => $schemas,
+                ],
+            ]);
+            exit;
+        }
+
+        if ($subtab === 'resultados') {
+            $breadcrumbs[] = ['label' => 'Resultados', 'url' => '/torneos/' . $slug . '/resultados'];
+            $schemas[]     = build_breadcrumb_schema($breadcrumbs);
+            render_view('tournaments/results.php', [
+                'tournament'      => $tournament,
+                'finalGames'      => get_games_by_tournament($slug, 'final'),
+                'activeTab'       => 'resultados',
+                'breadcrumbs'     => $breadcrumbs,
+                'seo'             => [
+                    'title'       => 'Resultados ' . $tournament['short_name'] . ': Marcadores y Jugadas | PelotaDom',
+                    'description' => 'Consulta los resultados anteriores de ' . $tournament['name'] . ', marcadores finales, pizarra por entradas y lanzadores ganadores.',
+                    'canonical'   => site_url('/torneos/' . $slug . '/resultados'),
                     'schemas'     => $schemas,
                 ],
             ]);
@@ -185,7 +275,61 @@ if (preg_match('#^/torneos/([a-z0-9-]+)(?:/(equipos|campeones|formato))?$#', $cu
 }
 
 // =============================================================================
-// 4. EQUIPOS (/equipos y /equipos/{slug})
+// 4. DETALLE DE PARTIDO (/partidos/{id}) — GAME CENTER CON SEO PROPIO
+// =============================================================================
+if (preg_match('#^/partidos/(\d+)$#', $currentPath, $m)) {
+    $gameId = (int) $m[1];
+    if (isset($games[$gameId])) {
+        $game       = $games[$gameId];
+        $tournament = $tournaments[$game['tournament']];
+        $awayTeam   = $teams[$game['away']];
+        $homeTeam   = $teams[$game['home']];
+        $stadium    = (!empty($game['stadium']) && isset($stadiums[$game['stadium']])) ? $stadiums[$game['stadium']] : null;
+
+        $breadcrumbs = [
+            ['label' => 'Inicio', 'url' => '/'],
+            ['label' => $tournament['short_name'], 'url' => '/torneos/' . $tournament['slug']],
+            ['label' => $awayTeam['short_name'] . ' vs ' . $homeTeam['short_name'], 'url' => '/partidos/' . $gameId],
+        ];
+
+        $scorePart = ($game['status'] === 'final')
+            ? ' (' . $game['away_score'] . '-' . $game['home_score'] . ')'
+            : ' (' . format_es_date($game['date']) . ')';
+
+        $eventSchema = [
+            '@context'  => 'https://schema.org',
+            '@type'     => 'SportsEvent',
+            'name'      => $awayTeam['name'] . ' vs ' . $homeTeam['name'] . ' — ' . $tournament['short_name'],
+            'startDate' => $game['date'],
+            'location'  => [
+                '@type' => 'Place',
+                'name'  => $game['venue_label'],
+            ],
+            'homeTeam'  => ['@type' => 'SportsTeam', 'name' => $homeTeam['name']],
+            'awayTeam'  => ['@type' => 'SportsTeam', 'name' => $awayTeam['name']],
+        ];
+
+        render_view('games/show.php', [
+            'game'         => $game,
+            'tournament'   => $tournament,
+            'awayTeam'     => $awayTeam,
+            'homeTeam'     => $homeTeam,
+            'stadium'      => $stadium,
+            'siblingGames' => get_sibling_games($game),
+            'breadcrumbs'  => $breadcrumbs,
+            'seo'          => [
+                'title'       => $awayTeam['short_name'] . ' vs ' . $homeTeam['short_name'] . $scorePart . ' — ' . $tournament['short_name'] . ' | PelotaDom',
+                'description' => 'Pizarra por entradas, lanzadores y jugada por jugada de ' . $awayTeam['name'] . ' vs ' . $homeTeam['name'] . ' en ' . $tournament['name'] . '.',
+                'canonical'   => site_url('/partidos/' . $gameId),
+                'schemas'     => [$eventSchema, build_breadcrumb_schema($breadcrumbs)],
+            ],
+        ]);
+        exit;
+    }
+}
+
+// =============================================================================
+// 5. EQUIPOS (/equipos y /equipos/{slug})
 // =============================================================================
 if ($currentPath === '/equipos') {
     $selectedTournament = $_GET['torneo'] ?? '';
@@ -243,10 +387,14 @@ if (preg_match('#^/equipos/([a-z0-9-]+)$#', $currentPath, $m)) {
         }
 
         render_view('teams/show.php', [
-            'team'        => $team,
-            'stadium'     => $stadium,
-            'breadcrumbs' => $breadcrumbs,
-            'seo'         => [
+            'team'             => $team,
+            'stadium'          => $stadium,
+            'teamRoster'       => $rosters[$slug] ?? [],
+            'teamUpcoming'     => get_games_by_team($slug, 'scheduled'),
+            'teamResults'      => get_games_by_team($slug, 'final'),
+            'standingSnapshot' => get_team_standing_snapshot($slug),
+            'breadcrumbs'      => $breadcrumbs,
+            'seo'              => [
                 'title'       => $team['seo_title'],
                 'description' => $team['seo_desc'],
                 'canonical'   => site_url('/equipos/' . $slug),
@@ -262,7 +410,7 @@ if (preg_match('#^/equipos/([a-z0-9-]+)$#', $currentPath, $m)) {
 }
 
 // =============================================================================
-// 5. ESTADIOS (/estadios y /estadios/{slug})
+// 6. ESTADIOS (/estadios y /estadios/{slug})
 // =============================================================================
 if ($currentPath === '/estadios') {
     $breadcrumbs = [
@@ -325,7 +473,7 @@ if (preg_match('#^/estadios/([a-z0-9-]+)$#', $currentPath, $m)) {
 }
 
 // =============================================================================
-// 6. COMPARADOR INTERACTIVO DE EQUIPOS (/comparar)
+// 7. COMPARADOR INTERACTIVO DE EQUIPOS (/comparar)
 // =============================================================================
 if ($currentPath === '/comparar') {
     $slugA = (string) ($_GET['a'] ?? 'tigres-del-licey');
@@ -361,7 +509,7 @@ if ($currentPath === '/comparar') {
 }
 
 // =============================================================================
-// 7. PÁGINAS INSTITUCIONALES Y LEGALES (OBLIGATORIAS PARA ADSENSE)
+// 8. PÁGINAS INSTITUCIONALES Y LEGALES (OBLIGATORIAS PARA ADSENSE)
 // =============================================================================
 if ($currentPath === '/nosotros') {
     $breadcrumbs = [
@@ -371,8 +519,8 @@ if ($currentPath === '/nosotros') {
     render_view('pages/about.php', [
         'breadcrumbs' => $breadcrumbs,
         'seo'         => [
-            'title'       => 'Sobre PelotaDom | Enciclopedia del Béisbol Dominicano',
-            'description' => 'Conoce la misión editorial de PelotaDom.com, un portal independiente dedicado a documentar el béisbol dominicano, caribeño e internacional.',
+            'title'       => 'Sobre PelotaDom | Béisbol Dominicano e Internacional',
+            'description' => 'Conoce la misión editorial de PelotaDom.com, portal independiente de pelota invernal LIDOM, Serie del Caribe y Clásico Mundial.',
             'canonical'   => site_url('/nosotros'),
             'schemas'     => [build_breadcrumb_schema($breadcrumbs)],
         ],
@@ -417,7 +565,6 @@ if ($currentPath === '/contacto') {
             }
 
             if (empty($formErrors)) {
-                // Aquí puedes conectar PHPMailer / SMTP o guardar en base de datos al desplegar
                 $formSuccess = true;
                 $_SESSION['csrf_token'] = bin2hex(random_bytes(24));
                 $formData = ['name' => '', 'email' => '', 'subject' => '', 'message' => ''];
@@ -481,13 +628,13 @@ if ($currentPath === '/terminos') {
 }
 
 // =============================================================================
-// 8. ERROR 404 REAL (SIN SOFT-404)
+// 9. ERROR 404 REAL (SIN SOFT-404)
 // =============================================================================
 http_response_code(404);
 render_view('404.php', [
     'seo' => [
         'title'       => 'Página no encontrada (404) | PelotaDom',
-        'description' => 'La página solicitada no existe en PelotaDom. Explora nuestros torneos, equipos y estadios de béisbol.',
+        'description' => 'La página solicitada no existe en PelotaDom. Explora nuestros torneos, posiciones, calendario, equipos y estadios.',
         'canonical'   => site_url('/'),
         'robots'      => 'noindex, follow',
     ],

@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
-$lidomTeams = get_lidom_teams();
-$ga4Id      = $config['analytics']['ga4_id'] ?? '';
-$adsClient  = $config['ads']['adsense_client'] ?? '';
+$lidomTeams  = get_lidom_teams();
+$caribeTeams = array_slice(get_teams_by_tournament('serie-del-caribe'), 0, 8);
+$wbcTeams    = array_slice(get_teams_by_tournament('clasico-mundial'), 0, 8);
+$ga4Id       = $config['analytics']['ga4_id'] ?? '';
+$adsClient   = $config['ads']['adsense_client'] ?? '';
 ?>
 <!doctype html>
 <html lang="<?= e($config['lang']) ?>">
@@ -36,7 +38,7 @@ $adsClient  = $config['ads']['adsense_client'] ?? '';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
 
     <!-- Estilos -->
-    <link rel="stylesheet" href="<?= e(url('/assets/css/main.css')) ?>?v=1.0">
+    <link rel="stylesheet" href="<?= e(url('/assets/css/main.css')) ?>?v=2.0">
 
     <!-- Datos Estructurados JSON-LD -->
     <?php render_json_ld($seo['schemas']); ?>
@@ -64,7 +66,7 @@ $adsClient  = $config['ads']['adsense_client'] ?? '';
             <span class="brand__mark" aria-hidden="true">PD</span>
             <span class="brand__text">
                 <strong>PelotaDom</strong>
-                <small>Béisbol RD &amp; Caribe</small>
+                <small>Pelota Invernal &amp; Caribe</small>
             </span>
         </a>
 
@@ -74,37 +76,83 @@ $adsClient  = $config['ads']['adsense_client'] ?? '';
 
         <nav id="main-nav" class="main-nav" aria-label="Navegación principal">
             <ul class="nav-list">
+                <!-- Menú directo LIDOM -->
                 <li class="nav-item has-dropdown">
-                    <a class="nav-link <?= is_active('/torneos') ? 'is-active' : '' ?>" href="<?= e(url('/torneos')) ?>">
-                        Torneos <span class="caret" aria-hidden="true">▾</span>
+                    <a class="nav-link <?= is_active('/torneos/lidom') ? 'is-active' : '' ?>" href="<?= e(url('/torneos/lidom')) ?>">
+                        Pelota Invernal <span class="caret" aria-hidden="true">▾</span>
                     </a>
-                    <div class="dropdown-menu dropdown-menu--wide">
-                        <?php foreach ($tournaments as $t): ?>
-                            <div class="dropdown-col">
-                                <a class="dropdown-heading" href="<?= e(url('/torneos/' . $t['slug'])) ?>"><?= e($t['short_name']) ?></a>
-                                <a href="<?= e(url('/torneos/' . $t['slug'])) ?>">Resumen general</a>
-                                <a href="<?= e(url('/torneos/' . $t['slug'] . '/equipos')) ?>">Equipos</a>
-                                <a href="<?= e(url('/torneos/' . $t['slug'] . '/campeones')) ?>">Campeones</a>
-                                <a href="<?= e(url('/torneos/' . $t['slug'] . '/formato')) ?>">Formato y reglas</a>
-                            </div>
-                        <?php endforeach; ?>
+                    <div class="dropdown-menu dropdown-menu--cols2">
+                        <div class="dropdown-col">
+                            <span class="dropdown-label">LIDOM 2026-27</span>
+                            <a href="<?= e(url('/torneos/lidom')) ?>">Portada LIDOM</a>
+                            <a href="<?= e(url('/torneos/lidom/posiciones')) ?>">Posiciones</a>
+                            <a href="<?= e(url('/torneos/lidom/calendario')) ?>">Calendario</a>
+                            <a href="<?= e(url('/torneos/lidom/resultados')) ?>">Resultados</a>
+                            <a href="<?= e(url('/torneos/lidom/campeones')) ?>">Campeones</a>
+                            <a href="<?= e(url('/torneos/lidom/formato')) ?>">Formato</a>
+                        </div>
+                        <div class="dropdown-col">
+                            <span class="dropdown-label">Equipos LIDOM</span>
+                            <?php foreach ($lidomTeams as $lt): ?>
+                                <a href="<?= e(url('/equipos/' . $lt['slug'])) ?>">
+                                    <span class="team-dot" style="background: <?= e($lt['color']) ?>"></span>
+                                    <?= e($lt['short_name']) ?>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                 </li>
 
+                <!-- Menú directo Serie del Caribe -->
                 <li class="nav-item has-dropdown">
-                    <a class="nav-link <?= is_active('/equipos') ? 'is-active' : '' ?>" href="<?= e(url('/equipos')) ?>">
-                        Equipos <span class="caret" aria-hidden="true">▾</span>
+                    <a class="nav-link <?= is_active('/torneos/serie-del-caribe') ? 'is-active' : '' ?>" href="<?= e(url('/torneos/serie-del-caribe')) ?>">
+                        Serie del Caribe <span class="caret" aria-hidden="true">▾</span>
                     </a>
-                    <div class="dropdown-menu">
-                        <span class="dropdown-label">LIDOM (RD)</span>
-                        <?php foreach ($lidomTeams as $lt): ?>
-                            <a href="<?= e(url('/equipos/' . $lt['slug'])) ?>">
-                                <span class="team-dot" style="background: <?= e($lt['color']) ?>"></span>
-                                <?= e($lt['name']) ?>
-                            </a>
-                        <?php endforeach; ?>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-all" href="<?= e(url('/equipos')) ?>">Ver los <?= count($teams) ?> equipos y selecciones →</a>
+                    <div class="dropdown-menu dropdown-menu--cols2">
+                        <div class="dropdown-col">
+                            <span class="dropdown-label">Torneo CBPC</span>
+                            <a href="<?= e(url('/torneos/serie-del-caribe')) ?>">Resumen</a>
+                            <a href="<?= e(url('/torneos/serie-del-caribe/posiciones')) ?>">Posiciones</a>
+                            <a href="<?= e(url('/torneos/serie-del-caribe/calendario')) ?>">Calendario</a>
+                            <a href="<?= e(url('/torneos/serie-del-caribe/resultados')) ?>">Resultados</a>
+                            <a href="<?= e(url('/torneos/serie-del-caribe/campeones')) ?>">Campeones</a>
+                        </div>
+                        <div class="dropdown-col">
+                            <span class="dropdown-label">Delegaciones</span>
+                            <?php foreach ($caribeTeams as $ct): ?>
+                                <a href="<?= e(url('/equipos/' . $ct['slug'])) ?>">
+                                    <span class="team-dot" style="background: <?= e($ct['color']) ?>"></span>
+                                    <?= e($ct['short_name']) ?>
+                                </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                </li>
+
+                <!-- Menú directo Clásico Mundial -->
+                <li class="nav-item has-dropdown">
+                    <a class="nav-link <?= is_active('/torneos/clasico-mundial') ? 'is-active' : '' ?>" href="<?= e(url('/torneos/clasico-mundial')) ?>">
+                        Clásico Mundial <span class="caret" aria-hidden="true">▾</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu--cols2">
+                        <div class="dropdown-col">
+                            <span class="dropdown-label">WBC</span>
+                            <a href="<?= e(url('/torneos/clasico-mundial')) ?>">Resumen</a>
+                            <a href="<?= e(url('/torneos/clasico-mundial/posiciones')) ?>">Posiciones</a>
+                            <a href="<?= e(url('/torneos/clasico-mundial/calendario')) ?>">Calendario</a>
+                            <a href="<?= e(url('/torneos/clasico-mundial/resultados')) ?>">Resultados</a>
+                            <a href="<?= e(url('/torneos/clasico-mundial/campeones')) ?>">Campeones</a>
+                        </div>
+                        <div class="dropdown-col">
+                            <span class="dropdown-label">Selecciones</span>
+                            <?php foreach ($wbcTeams as $wt): ?>
+                                <a href="<?= e(url('/equipos/' . $wt['slug'])) ?>">
+                                    <span class="team-dot" style="background: <?= e($wt['color']) ?>"></span>
+                                    <?= e($wt['short_name']) ?>
+                                </a>
+                            <?php endforeach; ?>
+                            <a class="dropdown-all" href="<?= e(url('/torneos/clasico-mundial/equipos')) ?>">Ver todas →</a>
+                        </div>
                     </div>
                 </li>
 
@@ -115,24 +163,21 @@ $adsClient  = $config['ads']['adsense_client'] ?? '';
                 <li class="nav-item">
                     <a class="nav-link <?= is_active('/comparar') ? 'is-active' : '' ?>" href="<?= e(url('/comparar')) ?>">Comparar</a>
                 </li>
-
-                <li class="nav-item">
-                    <a class="nav-link <?= is_active('/torneos/lidom/campeones', true) ? 'is-active' : '' ?>" href="<?= e(url('/torneos/lidom/campeones')) ?>">Campeones</a>
-                </li>
             </ul>
         </nav>
     </div>
 
-    <!-- Barra rápida de torneos -->
+    <!-- Barra rápida deportiva -->
     <div class="subbar">
         <div class="container subbar-inner">
-            <span class="subbar-label">Explorar rápido:</span>
+            <span class="subbar-label">Acceso rápido:</span>
             <div class="subbar-links">
-                <a href="<?= e(url('/torneos/lidom')) ?>" class="<?= is_active('/torneos/lidom') ? 'is-active' : '' ?>">LIDOM</a>
-                <a href="<?= e(url('/torneos/serie-del-caribe')) ?>" class="<?= is_active('/torneos/serie-del-caribe') ? 'is-active' : '' ?>">Serie del Caribe</a>
-                <a href="<?= e(url('/torneos/clasico-mundial')) ?>" class="<?= is_active('/torneos/clasico-mundial') ? 'is-active' : '' ?>">Clásico Mundial</a>
-                <a href="<?= e(url('/estadios')) ?>" class="<?= is_active('/estadios') ? 'is-active' : '' ?>">Estadios RD</a>
-                <a href="<?= e(url('/comparar?a=tigres-del-licey&b=aguilas-cibaenas')) ?>">Licey vs Águilas</a>
+                <a href="<?= e(url('/torneos/lidom/posiciones')) ?>" class="<?= is_active('/torneos/lidom/posiciones', true) ? 'is-active' : '' ?>">Posiciones LIDOM</a>
+                <a href="<?= e(url('/torneos/lidom/calendario')) ?>" class="<?= is_active('/torneos/lidom/calendario', true) ? 'is-active' : '' ?>">Calendario LIDOM</a>
+                <a href="<?= e(url('/torneos/lidom/resultados')) ?>" class="<?= is_active('/torneos/lidom/resultados', true) ? 'is-active' : '' ?>">Resultados LIDOM</a>
+                <a href="<?= e(url('/torneos/serie-del-caribe/calendario')) ?>" class="<?= is_active('/torneos/serie-del-caribe/calendario', true) ? 'is-active' : '' ?>">Serie del Caribe 2027</a>
+                <a href="<?= e(url('/torneos/clasico-mundial/resultados')) ?>" class="<?= is_active('/torneos/clasico-mundial/resultados', true) ? 'is-active' : '' ?>">Clásico Mundial</a>
+                <a href="<?= e(url('/equipos')) ?>" class="<?= is_active('/equipos', true) ? 'is-active' : '' ?>">Todos los Equipos</a>
             </div>
         </div>
     </div>

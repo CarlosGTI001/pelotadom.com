@@ -9,6 +9,36 @@ include __DIR__ . '/_tabs.php';
 <section class="section">
     <div class="container content-with-sidebar">
         <div class="main-col">
+            <?php if (!empty($upcomingGames)): ?>
+                <div class="games-block">
+                    <div class="games-block__head">
+                        <h2>Próximos juegos — <?= e($tournament['short_name']) ?></h2>
+                        <a class="text-link" href="<?= e(url('/torneos/' . $tournament['slug'] . '/calendario')) ?>">Ver calendario completo →</a>
+                    </div>
+                    <div class="games-grid">
+                        <?php foreach (array_slice($upcomingGames, 0, 4) as $g): ?>
+                            <?php render_game_card($g); ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($recentGames)): ?>
+                <div class="games-block">
+                    <div class="games-block__head">
+                        <h2>Resultados anteriores</h2>
+                        <a class="text-link" href="<?= e(url('/torneos/' . $tournament['slug'] . '/resultados')) ?>">Ver todos los resultados →</a>
+                    </div>
+                    <div class="games-grid">
+                        <?php foreach (array_slice($recentGames, 0, 4) as $g): ?>
+                            <?php render_game_card($g); ?>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php render_ad_slot('in_article_1', 'in-article'); ?>
+
             <article class="prose-card">
                 <h2>Historia y relevancia de <?= e($tournament['short_name']) ?></h2>
                 <?php foreach ($tournament['history'] as $paragraph): ?>
@@ -16,11 +46,9 @@ include __DIR__ . '/_tabs.php';
                 <?php endforeach; ?>
             </article>
 
-            <?php render_ad_slot('in_article_1', 'in-article'); ?>
-
             <div class="section-block">
                 <div class="section-head">
-                    <h2>Equipos destacados en <?= e($tournament['short_name']) ?></h2>
+                    <h2>Equipos participantes</h2>
                     <a class="text-link" href="<?= e(url('/torneos/' . $tournament['slug'] . '/equipos')) ?>">Ver todos (<?= count($tournamentTeams) ?>) →</a>
                 </div>
                 <div class="card-grid card-grid--2">
@@ -30,28 +58,10 @@ include __DIR__ . '/_tabs.php';
                                 <span class="team-crest" style="background: <?= e($team['color']) ?>"><?= e($team['abbr']) ?></span>
                                 <div>
                                     <h3><a href="<?= e(url('/equipos/' . $team['slug'])) ?>"><?= e($team['name']) ?></a></h3>
-                                    <p class="muted"><?= e($team['city']) ?> · <?= (int) ($team['titles'][$tournament['slug']] ?? 0) ?> título(s) en este torneo</p>
+                                    <p class="muted"><?= e($team['city']) ?> · <?= (int) ($team['titles'][$tournament['slug']] ?? 0) ?> título(s)</p>
                                 </div>
                             </div>
                         </article>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-
-            <div class="section-block">
-                <div class="section-head">
-                    <h2>Resumen del formato</h2>
-                    <a class="text-link" href="<?= e(url('/torneos/' . $tournament['slug'] . '/formato')) ?>">Ver reglas detalladas →</a>
-                </div>
-                <div class="phase-list">
-                    <?php foreach ($tournament['format_phases'] as $phase): ?>
-                        <div class="phase-item">
-                            <div class="phase-item__head">
-                                <h3><?= e($phase['name']) ?></h3>
-                                <span class="badge"><?= e($phase['games']) ?></span>
-                            </div>
-                            <p><?= e($phase['description']) ?></p>
-                        </div>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -70,19 +80,16 @@ include __DIR__ . '/_tabs.php';
         </div>
 
         <aside class="sidebar">
-            <div class="panel">
-                <h3>Ficha rápida</h3>
-                <dl class="meta-list">
-                    <div><dt>Organizador</dt><dd><?= e($tournament['organizer']) ?></dd></div>
-                    <div><dt>Primera edición</dt><dd><?= e((string) $tournament['founded']) ?></dd></div>
-                    <div><dt>Máximo ganador</dt><dd><?= e($tournament['most_titles']) ?></dd></div>
-                    <div><dt>Campeón vigente</dt><dd><?= e($tournament['current_champion']) ?></dd></div>
-                </dl>
-            </div>
+            <?php render_mini_standings($tournament['slug'], 0, 'Tabla de Posiciones'); ?>
+            <?php if ($tournament['slug'] === 'lidom'): ?>
+                <?php render_mini_standings('lidom', 1, 'Serie Regular 2026-27 (Final)'); ?>
+            <?php endif; ?>
+
+            <?php render_ad_slot('sidebar_rect', 'rectangle'); ?>
 
             <div class="panel">
-                <h3>Líderes en títulos</h3>
-                <table class="data-table">
+                <h3>Líderes históricos en títulos</h3>
+                <table class="data-table data-table--compact">
                     <thead>
                         <tr><th>Equipo</th><th class="num">Títulos</th></tr>
                     </thead>
@@ -96,11 +103,9 @@ include __DIR__ . '/_tabs.php';
                     </tbody>
                 </table>
                 <div class="panel__actions">
-                    <a class="btn btn--secondary btn--full" href="<?= e(url('/torneos/' . $tournament['slug'] . '/campeones')) ?>">Ver tabla completa</a>
+                    <a class="btn btn--secondary btn--full" href="<?= e(url('/torneos/' . $tournament['slug'] . '/campeones')) ?>">Ver palmarés completo</a>
                 </div>
             </div>
-
-            <?php render_ad_slot('sidebar_rect', 'rectangle'); ?>
         </aside>
     </div>
 </section>

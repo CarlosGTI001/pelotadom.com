@@ -15,20 +15,21 @@ $lidomTeams = get_lidom_teams();
                 <span class="brand__mark" aria-hidden="true">PD</span>
                 <span class="brand__text">
                     <strong>PelotaDom</strong>
-                    <small>Enciclopedia del Béisbol</small>
+                    <small>Pelota Invernal &amp; Caribe</small>
                 </span>
             </a>
-            <p>Guía independiente sobre los torneos, franquicias, campeonatos y estadios del béisbol dominicano, caribeño e internacional.</p>
-            <p class="footer-note">Próximamente: cobertura en vivo de marcadores, calendario y posiciones por temporada.</p>
+            <p>Portal independiente de béisbol dominicano e internacional: posiciones, calendario, resultados, fichas de equipos, palmarés y estadios de la LIDOM, Serie del Caribe y Clásico Mundial.</p>
         </div>
 
         <div>
-            <h3>Torneos</h3>
+            <h3>LIDOM</h3>
             <ul>
-                <?php foreach ($tournaments as $t): ?>
-                    <li><a href="<?= e(url('/torneos/' . $t['slug'])) ?>"><?= e($t['short_name']) ?></a></li>
-                    <li><a href="<?= e(url('/torneos/' . $t['slug'] . '/campeones')) ?>">Campeones <?= e($t['short_name']) ?></a></li>
-                <?php endforeach; ?>
+                <li><a href="<?= e(url('/torneos/lidom')) ?>">Portada LIDOM</a></li>
+                <li><a href="<?= e(url('/torneos/lidom/posiciones')) ?>">Tabla de Posiciones</a></li>
+                <li><a href="<?= e(url('/torneos/lidom/calendario')) ?>">Calendario de Juegos</a></li>
+                <li><a href="<?= e(url('/torneos/lidom/resultados')) ?>">Resultados Anteriores</a></li>
+                <li><a href="<?= e(url('/torneos/lidom/campeones')) ?>">Campeones Históricos</a></li>
+                <li><a href="<?= e(url('/estadios')) ?>">Estadios de la LIDOM</a></li>
             </ul>
         </div>
 
@@ -42,10 +43,10 @@ $lidomTeams = get_lidom_teams();
         </div>
 
         <div>
-            <h3>Guías y Legal</h3>
+            <h3>Más Torneos y Legal</h3>
             <ul>
-                <li><a href="<?= e(url('/equipos')) ?>">Todos los equipos</a></li>
-                <li><a href="<?= e(url('/estadios')) ?>">Estadios de la LIDOM</a></li>
+                <li><a href="<?= e(url('/torneos/serie-del-caribe')) ?>">Serie del Caribe</a></li>
+                <li><a href="<?= e(url('/torneos/clasico-mundial')) ?>">Clásico Mundial</a></li>
                 <li><a href="<?= e(url('/comparar')) ?>">Comparador de equipos</a></li>
                 <li><a href="<?= e(url('/nosotros')) ?>">Nosotros</a></li>
                 <li><a href="<?= e(url('/contacto')) ?>">Contacto</a></li>
@@ -58,11 +59,11 @@ $lidomTeams = get_lidom_teams();
     <div class="footer-bottom">
         <div class="container footer-bottom__inner">
             <p>&copy; <?= date('Y') ?> PelotaDom.com. Portal informativo independiente sin afiliación oficial con LIDOM, CBPC o MLB.</p>
-            <p><a href="<?= e(url('/sitemap.xml')) ?>">Mapa del sitio XML</a></p>
+            <p><a href="<?= e(url('/sitemap.xml')) ?>">Sitemap XML</a> · <a href="<?= e(url('/api/games')) ?>">API Juegos JSON</a></p>
         </div>
     </div>
 </footer>
 
-<script src="<?= e(url('/assets/js/app.js')) ?>?v=1.0" defer></script>
+<script src="<?= e(url('/assets/js/app.js')) ?>?v=2.0" defer></script>
 </body>
 </html>

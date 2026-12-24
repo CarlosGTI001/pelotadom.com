@@ -2,13 +2,13 @@
 declare(strict_types=1);
 /**
  * Sitemap XML dinámico y completo de PelotaDom.com.
- * Incluye portada, torneos + subpáginas, todos los equipos, estadios, comparador y páginas legales.
+ * Incluye portada, torneos + 7 subvistas, partidos, equipos, estadios, comparador y páginas legales.
  */
 header('Content-Type: application/xml; charset=utf-8');
 
 $today = date('Y-m-d');
 $urls  = [
-    ['loc' => site_url('/'),          'priority' => '1.0', 'changefreq' => 'weekly'],
+    ['loc' => site_url('/'),          'priority' => '1.0', 'changefreq' => 'daily'],
     ['loc' => site_url('/torneos'),   'priority' => '0.9', 'changefreq' => 'weekly'],
     ['loc' => site_url('/equipos'),   'priority' => '0.9', 'changefreq' => 'weekly'],
     ['loc' => site_url('/estadios'),  'priority' => '0.8', 'changefreq' => 'monthly'],
@@ -17,10 +17,17 @@ $urls  = [
 
 foreach ($tournaments as $t) {
     $base = '/torneos/' . $t['slug'];
-    $urls[] = ['loc' => site_url($base),                'priority' => '0.9', 'changefreq' => 'weekly'];
-    $urls[] = ['loc' => site_url($base . '/equipos'),   'priority' => '0.8', 'changefreq' => 'monthly'];
-    $urls[] = ['loc' => site_url($base . '/campeones'), 'priority' => '0.9', 'changefreq' => 'monthly'];
-    $urls[] = ['loc' => site_url($base . '/formato'),   'priority' => '0.8', 'changefreq' => 'monthly'];
+    $urls[] = ['loc' => site_url($base),                 'priority' => '0.9', 'changefreq' => 'daily'];
+    $urls[] = ['loc' => site_url($base . '/posiciones'), 'priority' => '0.9', 'changefreq' => 'daily'];
+    $urls[] = ['loc' => site_url($base . '/calendario'), 'priority' => '0.9', 'changefreq' => 'daily'];
+    $urls[] = ['loc' => site_url($base . '/resultados'), 'priority' => '0.9', 'changefreq' => 'daily'];
+    $urls[] = ['loc' => site_url($base . '/equipos'),    'priority' => '0.8', 'changefreq' => 'monthly'];
+    $urls[] = ['loc' => site_url($base . '/campeones'),  'priority' => '0.9', 'changefreq' => 'monthly'];
+    $urls[] = ['loc' => site_url($base . '/formato'),    'priority' => '0.8', 'changefreq' => 'monthly'];
+}
+
+foreach ($games as $g) {
+    $urls[] = ['loc' => site_url('/partidos/' . $g['id']), 'priority' => '0.7', 'changefreq' => 'daily'];
 }
 
 foreach ($teams as $team) {

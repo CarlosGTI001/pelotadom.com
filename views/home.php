@@ -1,191 +1,192 @@
 <?php
 declare(strict_types=1);
-$lidom      = $tournaments['lidom'];
-$lidomTeams = get_lidom_teams();
+$lidom         = $tournaments['lidom'];
+$caribe        = $tournaments['serie-del-caribe'];
+$wbc           = $tournaments['clasico-mundial'];
+$lidomTeams    = get_lidom_teams();
+$lidomUpcoming = get_games_by_tournament('lidom', 'scheduled');
+$lidomRecent   = get_games_by_tournament('lidom', 'final');
+$caribeGames   = get_games_by_tournament('serie-del-caribe', 'scheduled');
+$wbcResults    = get_games_by_tournament('clasico-mundial', 'final');
 ?>
-<section class="hero">
-    <div class="container hero__grid">
-        <div class="hero__content">
-            <span class="eyebrow">Guía de referencia del béisbol dominicano e internacional</span>
-            <h1>Torneos, equipos, campeones y estadios en un solo lugar</h1>
-            <p class="hero__lead">
-                Explora la historia, el palmarés actualizado, el formato de competencia y las sedes oficiales de la
-                <strong>LIDOM</strong>, la <strong>Serie del Caribe</strong> y el <strong>Clásico Mundial de Béisbol</strong>.
-            </p>
-
-            <form class="hero-search" action="<?= e(url('/equipos')) ?>" method="get" role="search">
-                <label class="sr-only" for="hero-q">Buscar equipo o selección</label>
-                <input id="hero-q" type="search" name="q" placeholder="Buscar equipo (ej. Licey, Águilas, Venezuela, Japón)..." autocomplete="off">
-                <button class="btn btn--primary" type="submit">Buscar</button>
-            </form>
-
-            <div class="hero__metrics">
-                <div><strong><?= count($tournaments) ?></strong><span>Torneos principales</span></div>
-                <div><strong><?= count($teams) ?></strong><span>Equipos y selecciones</span></div>
-                <div><strong><?= count($stadiums) ?></strong><span>Estadios LIDOM</span></div>
-            </div>
-        </div>
-
-        <aside class="hero-card">
-            <div class="hero-card__head">
-                <span class="pill pill--accent">Campeones vigentes</span>
-                <h2>Panorama actual</h2>
-            </div>
-            <ul class="champion-summary">
-                <?php foreach ($tournaments as $t): ?>
-                    <li>
-                        <div>
-                            <small><?= e($t['short_name']) ?></small>
-                            <strong><?= e($t['current_champion']) ?></strong>
-                        </div>
-                        <a class="chip-link" href="<?= e(url('/torneos/' . $t['slug'] . '/campeones')) ?>">Palmarés →</a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-            <a class="btn btn--secondary btn--full" href="<?= e(url('/comparar?a=tigres-del-licey&b=aguilas-cibaenas')) ?>">
-                Comparar equipos cara a cara
-            </a>
-        </aside>
-    </div>
-</section>
-
 <div class="container">
     <?php render_ad_slot('top_banner', 'horizontal'); ?>
 </div>
 
-<section class="section">
-    <div class="container">
-        <div class="section-head">
-            <div>
-                <span class="eyebrow">Navegación por competencia</span>
-                <h2>Torneos principales</h2>
-            </div>
-            <a class="text-link" href="<?= e(url('/torneos')) ?>">Ver todos los torneos →</a>
-        </div>
-
-        <div class="card-grid card-grid--3">
-            <?php foreach ($tournaments as $t): ?>
-                <article class="card tournament-card" style="--accent: <?= e($t['accent']) ?>">
-                    <div class="tournament-card__bar"></div>
-                    <span class="badge"><?= e($t['badge']) ?></span>
-                    <h3><a href="<?= e(url('/torneos/' . $t['slug'])) ?>"><?= e($t['name']) ?></a></h3>
-                    <p><?= e($t['summary']) ?></p>
-
-                    <dl class="meta-list">
-                        <div><dt>Época</dt><dd><?= e($t['season_span']) ?></dd></div>
-                        <div><dt>Más títulos</dt><dd><?= e($t['most_titles']) ?></dd></div>
-                        <div><dt>Vigente</dt><dd><?= e($t['current_champion']) ?></dd></div>
-                    </dl>
-
-                    <div class="card-links">
-                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/equipos')) ?>">Equipos</a>
-                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/campeones')) ?>">Campeones</a>
-                        <a href="<?= e(url('/torneos/' . $t['slug'] . '/formato')) ?>">Formato</a>
-                    </div>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</section>
-
-<section class="section section--tinted">
-    <div class="container">
-        <div class="section-head">
-            <div>
-                <span class="eyebrow">Pelota Invernal Dominicana</span>
-                <h2>Las 6 franquicias de la LIDOM</h2>
-            </div>
-            <a class="text-link" href="<?= e(url('/equipos')) ?>">Ver los <?= count($teams) ?> equipos y selecciones →</a>
-        </div>
-
-        <div class="card-grid card-grid--3">
-            <?php foreach ($lidomTeams as $team): ?>
-                <article class="card team-card">
-                    <div class="team-card__top">
-                        <span class="team-crest" style="background: <?= e($team['color']) ?>"><?= e($team['abbr']) ?></span>
-                        <div>
-                            <h3><a href="<?= e(url('/equipos/' . $team['slug'])) ?>"><?= e($team['name']) ?></a></h3>
-                            <p class="muted"><?= e($team['city']) ?> · Fundado en <?= e((string) $team['founded']) ?></p>
-                        </div>
-                    </div>
-                    <p class="team-card__summary"><?= e($team['summary']) ?></p>
-                    <div class="team-card__stats">
-                        <span><strong><?= (int) $team['titles']['lidom'] ?></strong> LIDOM</span>
-                        <span><strong><?= (int) $team['titles']['serie-del-caribe'] ?></strong> Serie del Caribe</span>
-                        <a class="text-link" href="<?= e(url('/equipos/' . $team['slug'])) ?>">Ver ficha →</a>
-                    </div>
-                </article>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</section>
-
-<div class="container">
-    <?php render_ad_slot('in_article_1', 'in-article'); ?>
-</div>
-
-<section class="section">
-    <div class="container split-layout">
-        <div>
-            <div class="section-head">
+<section class="scoreboard-hub">
+    <div class="container hub-layout">
+        <!-- COLUMNA PRINCIPAL (PIZARRAS Y JORNADAS POR LIGA) -->
+        <div class="hub-main">
+            <!-- Encabezado compacto de portada -->
+            <div class="hub-intro">
                 <div>
-                    <span class="eyebrow">Estadios oficiales</span>
-                    <h2>Parques de la LIDOM</h2>
+                    <h1>Pelota Invernal Dominicana — LIDOM 2026-27</h1>
+                    <p class="muted">Próximos partidos del Round Robin, resultados recientes, tabla de posiciones y fichas completas de los 6 equipos.</p>
                 </div>
-                <a class="text-link" href="<?= e(url('/estadios')) ?>">Guía completa →</a>
+                <form class="compact-search" action="<?= e(url('/equipos')) ?>" method="get" role="search">
+                    <label class="sr-only" for="home-team-q">Buscar equipo</label>
+                    <input id="home-team-q" type="search" name="q" placeholder="Buscar equipo..." autocomplete="off">
+                    <button class="btn btn--primary btn--sm" type="submit">Ir</button>
+                </form>
             </div>
-            <div class="stadium-list">
-                <?php foreach ($stadiums as $st): ?>
-                    <a class="stadium-row" href="<?= e(url('/estadios/' . $st['slug'])) ?>">
-                        <div>
-                            <strong><?= e($st['name']) ?></strong>
-                            <small><?= e($st['city']) ?> · Inaugurado en <?= e((string) $st['opened']) ?></small>
-                        </div>
-                        <span class="badge"><?= e($st['capacity']) ?></span>
-                    </a>
-                <?php endforeach; ?>
+
+            <!-- RIBBON 1: LIDOM -->
+            <div class="league-ribbon" style="--accent: <?= e($lidom['accent']) ?>">
+                <div class="league-ribbon__title">
+                    <a href="<?= e(url('/torneos/lidom')) ?>"><?= e($lidom['short_name']) ?> · Pelota Invernal</a>
+                    <span><?= e($standings['lidom']['active_round']) ?></span>
+                </div>
+                <div class="league-ribbon__links">
+                    <a href="<?= e(url('/torneos/lidom/posiciones')) ?>">Posiciones</a>
+                    <a href="<?= e(url('/torneos/lidom/calendario')) ?>">Calendario</a>
+                    <a href="<?= e(url('/torneos/lidom/resultados')) ?>">Resultados</a>
+                    <a href="<?= e(url('/torneos/lidom/campeones')) ?>">Campeones</a>
+                </div>
             </div>
+
+            <!-- Próximos Juegos LIDOM -->
+            <div class="games-block">
+                <div class="games-block__head">
+                    <h2>Próximos juegos — Round Robin</h2>
+                    <a class="text-link" href="<?= e(url('/torneos/lidom/calendario')) ?>">Ver calendario completo →</a>
+                </div>
+                <div class="games-grid">
+                    <?php foreach (array_slice($lidomUpcoming, 0, 4) as $g): ?>
+                        <?php render_game_card($g); ?>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Resultados Recientes LIDOM -->
+            <div class="games-block">
+                <div class="games-block__head">
+                    <h2>Resultados anteriores — Cierre Serie Regular</h2>
+                    <a class="text-link" href="<?= e(url('/torneos/lidom/resultados')) ?>">Todos los resultados →</a>
+                </div>
+                <div class="games-grid">
+                    <?php foreach ($lidomRecent as $g): ?>
+                        <?php render_game_card($g); ?>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <?php render_ad_slot('in_article_1', 'in-article'); ?>
+
+            <!-- RIBBON 2: SERIE DEL CARIBE -->
+            <div class="league-ribbon" style="--accent: <?= e($caribe['accent']) ?>">
+                <div class="league-ribbon__title">
+                    <a href="<?= e(url('/torneos/serie-del-caribe')) ?>"><?= e($caribe['name']) ?></a>
+                    <span><?= e($standings['serie-del-caribe']['active_round']) ?></span>
+                </div>
+                <div class="league-ribbon__links">
+                    <a href="<?= e(url('/torneos/serie-del-caribe/posiciones')) ?>">Posiciones</a>
+                    <a href="<?= e(url('/torneos/serie-del-caribe/calendario')) ?>">Calendario</a>
+                    <a href="<?= e(url('/torneos/serie-del-caribe/equipos')) ?>">Países</a>
+                    <a href="<?= e(url('/torneos/serie-del-caribe/campeones')) ?>">Campeones</a>
+                </div>
+            </div>
+
+            <div class="games-block">
+                <div class="games-block__head">
+                    <h2>Próximos juegos — Apertura Serie del Caribe 2027</h2>
+                    <a class="text-link" href="<?= e(url('/torneos/serie-del-caribe/calendario')) ?>">Calendario completo →</a>
+                </div>
+                <div class="games-grid">
+                    <?php foreach ($caribeGames as $g): ?>
+                        <?php render_game_card($g); ?>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- RIBBON 3: CLÁSICO MUNDIAL -->
+            <div class="league-ribbon" style="--accent: <?= e($wbc['accent']) ?>">
+                <div class="league-ribbon__title">
+                    <a href="<?= e(url('/torneos/clasico-mundial')) ?>"><?= e($wbc['name']) ?></a>
+                    <span><?= e($standings['clasico-mundial']['active_round']) ?></span>
+                </div>
+                <div class="league-ribbon__links">
+                    <a href="<?= e(url('/torneos/clasico-mundial/posiciones')) ?>">Posiciones</a>
+                    <a href="<?= e(url('/torneos/clasico-mundial/resultados')) ?>">Resultados</a>
+                    <a href="<?= e(url('/torneos/clasico-mundial/equipos')) ?>">Selecciones</a>
+                    <a href="<?= e(url('/torneos/clasico-mundial/campeones')) ?>">Campeones</a>
+                </div>
+            </div>
+
+            <div class="games-block">
+                <div class="games-block__head">
+                    <h2>Fase Final — Clásico Mundial 2026</h2>
+                    <a class="text-link" href="<?= e(url('/torneos/clasico-mundial/resultados')) ?>">Ver resultados →</a>
+                </div>
+                <div class="games-grid">
+                    <?php foreach ($wbcResults as $g): ?>
+                        <?php render_game_card($g); ?>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Franja de los 6 Equipos LIDOM -->
+            <div class="panel">
+                <div class="section-head">
+                    <h2>Equipos de la Pelota Invernal (LIDOM)</h2>
+                    <a class="text-link" href="<?= e(url('/equipos')) ?>">Ver los <?= count($teams) ?> equipos →</a>
+                </div>
+                <div class="team-pill-grid">
+                    <?php foreach ($lidomTeams as $lt): ?>
+                        <a class="team-pill-card" href="<?= e(url('/equipos/' . $lt['slug'])) ?>">
+                            <span class="team-crest" style="background: <?= e($lt['color']) ?>"><?= e($lt['abbr']) ?></span>
+                            <div>
+                                <strong><?= e($lt['name']) ?></strong>
+                                <small><?= (int) $lt['titles']['lidom'] ?> títulos · <?= e($lt['city']) ?></small>
+                            </div>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+
+            <!-- Bloque editorial SEO (bajo las pizarras para posicionamiento orgánico todo el año) -->
+            <article class="prose-card seo-editorial">
+                <h2>Guía de la Pelota Invernal Dominicana (LIDOM)</h2>
+                <p>La <strong>Liga de Béisbol Profesional de la República Dominicana (LIDOM)</strong> reúne cada temporada de otoño-invierno a seis franquicias históricas: <a href="<?= e(url('/equipos/tigres-del-licey')) ?>">Tigres del Licey</a> (24 títulos), <a href="<?= e(url('/equipos/aguilas-cibaenas')) ?>">Águilas Cibaeñas</a> (22), <a href="<?= e(url('/equipos/leones-del-escogido')) ?>">Leones del Escogido</a> (18, bicampeones vigentes), <a href="<?= e(url('/equipos/estrellas-orientales')) ?>">Estrellas Orientales</a> (3), <a href="<?= e(url('/equipos/toros-del-este')) ?>">Toros del Este</a> (3) y <a href="<?= e(url('/equipos/gigantes-del-cibao')) ?>">Gigantes del Cibao</a> (2).</p>
+
+                <h3>Formato de competencia y clasificación</h3>
+                <p>Tras 50 partidos de Serie Regular, los cuatro mejores récords avanzan al <strong>Round Robin</strong> (18 juegos por club) para definir a los dos finalistas que disputan la Copa de Campeón Nacional al mejor de siete encuentros y el boleto oficial de República Dominicana a la <a href="<?= e(url('/torneos/serie-del-caribe')) ?>">Serie del Caribe</a>.</p>
+
+                <h3>Estadios, palmarés y comparador</h3>
+                <p>En <strong>PelotaDom.com</strong> puedes consultar la <a href="<?= e(url('/torneos/lidom/posiciones')) ?>">tabla de posiciones</a>, filtrar el <a href="<?= e(url('/torneos/lidom/calendario')) ?>">calendario por equipo o mes</a>, explorar la guía de los <a href="<?= e(url('/estadios')) ?>">cinco estadios de la LIDOM</a> o enfrentar cara a cara a dos franquicias en nuestro <a href="<?= e(url('/comparar')) ?>">comparador de equipos</a>.</p>
+            </article>
         </div>
 
-        <aside class="panel">
-            <span class="eyebrow">Palmarés histórico LIDOM</span>
-            <h2>Tabla de campeonatos</h2>
-            <p class="muted">Títulos totales acumulados en la historia del circuito profesional dominicano.</p>
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Equipo</th>
-                        <th class="num">Títulos</th>
-                        <th class="num">Último</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($lidom['titles_table'] as $row): ?>
-                        <tr>
-                            <td><a href="<?= e(url('/equipos/' . $row['slug'])) ?>"><?= e($row['team']) ?></a></td>
-                            <td class="num"><strong><?= (int) $row['titles'] ?></strong></td>
-                            <td class="num"><?= e($row['last_title']) ?></td>
-                        </tr>
+        <!-- BARRA LATERAL DERECHA (POSICIONES + ADSENSE + ACCESOS RÁPIDOS) -->
+        <aside class="hub-sidebar">
+            <?php render_mini_standings('lidom', 0, 'Posiciones LIDOM · Round Robin'); ?>
+            <?php render_mini_standings('lidom', 1, 'Serie Regular 2026-27 (Final)'); ?>
+
+            <?php render_ad_slot('sidebar_rect', 'rectangle'); ?>
+
+            <?php render_mini_standings('serie-del-caribe', 0, 'Serie del Caribe 2027'); ?>
+
+            <div class="panel">
+                <h3>Estadios de la LIDOM</h3>
+                <ul class="link-stack">
+                    <?php foreach ($stadiums as $st): ?>
+                        <li>
+                            <a href="<?= e(url('/estadios/' . $st['slug'])) ?>">
+                                <span><?= e($st['short_name']) ?></span>
+                                <small class="muted"><?= e($st['city']) ?></small>
+                            </a>
+                        </li>
                     <?php endforeach; ?>
-                </tbody>
-            </table>
-            <div class="panel__actions">
-                <a class="btn btn--secondary btn--full" href="<?= e(url('/torneos/lidom/campeones')) ?>">Ver historial completo de finales</a>
+                </ul>
+            </div>
+
+            <div class="panel panel--accent">
+                <span class="eyebrow">Herramienta</span>
+                <h3>Comparar Equipos</h3>
+                <p class="muted">Contrasta campeonatos, fundación y estadios entre dos clubes o selecciones.</p>
+                <div class="panel__actions">
+                    <a class="btn btn--primary btn--full" href="<?= e(url('/comparar?a=tigres-del-licey&b=aguilas-cibaenas')) ?>">Licey vs Águilas</a>
+                </div>
             </div>
         </aside>
-    </div>
-</section>
-
-<section class="section section--cta">
-    <div class="container cta-box">
-        <div>
-            <span class="eyebrow eyebrow--light">Herramienta interactiva</span>
-            <h2>¿Licey o Águilas? ¿República Dominicana o Puerto Rico?</h2>
-            <p>Usa nuestro comparador cara a cara para contrastar campeonatos, fundación, estadios y trayectoria internacional entre cualquier par de equipos.</p>
-        </div>
-        <div class="cta-box__actions">
-            <a class="btn btn--primary" href="<?= e(url('/comparar?a=tigres-del-licey&b=aguilas-cibaenas')) ?>">Abrir comparador</a>
-            <a class="btn btn--ghost" href="<?= e(url('/comparar?a=republica-dominicana&b=puerto-rico')) ?>">RD vs Puerto Rico</a>
-        </div>
     </div>
 </section>

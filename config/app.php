@@ -35,9 +35,10 @@ return [
         'ga4_id' => '',
     ],
 
-    // Feature flags para la Fase 2 (resultados en vivo, calendario dinámico, posiciones)
+    // Feature flags para cobertura de temporada y resultados en vivo
     'features' => [
-        'live_scores' => false,
-        'standings'   => false,
+        'live_scores' => false, // Activar al conectar feed/WebSocket en tiempo real
+        'standings'   => true,
+        'schedule'    => true,
     ],
 ];
