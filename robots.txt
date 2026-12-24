@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /config/
+Disallow: /data/
+Disallow: /includes/
+Disallow: /views/
+
+Sitemap: https://pelotadom.com/sitemap.xml
